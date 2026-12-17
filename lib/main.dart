@@ -1,7 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-import 'pages/home/home_page.dart';
+import 'pages/home/welcome_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +18,7 @@ class DoNowApp extends StatelessWidget {
       title: 'DoNow',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const HomePage(),
+      home: const WelcomePage(),
     );
   }
 }

@@ -6,8 +6,9 @@ import '../../repositories/task_repository.dart';
 
 class AddTaskPage extends StatefulWidget {
   final Task? task;
+  final DateTime? initialDate;
 
-  const AddTaskPage({super.key, this.task});
+  const AddTaskPage({super.key, this.task, this.initialDate});
   @override
   State<AddTaskPage> createState() => _AddTaskPageState();
 }
@@ -49,6 +50,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
       final end = task.endTime.split(':');
       _endTime = TimeOfDay(hour: int.parse(end[0]), minute: int.parse(end[1]));
+    } else if (widget.initialDate != null) {
+      _selectedDate = widget.initialDate!;
     }
   }
 

@@ -4,7 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../models/task.dart';
 import '../../repositories/task_repository.dart';
 import '../tasks/add_task_page.dart';
-import '../tasks/all_tasks_page.dart';
+import '../tasks/today_task_page.dart';
+import '../tasks/weekly_task_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -71,155 +72,242 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: FutureBuilder<List<Task>>(
-          future: _tasksFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              );
-            }
+      body: Stack(
+        children: [
+          Positioned(
+            top: -80,
+            right: -90,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFDBEAFE).withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 100,
+            left: -110,
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFE0E7FF).withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: FutureBuilder<List<Task>>(
+              future: _tasksFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  );
+                }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: AppColors.danger,
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: AppColors.danger,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text('Gagal memuat tugas'),
+                        TextButton(
+                          onPressed: _refreshTasks,
+                          child: const Text('Coba lagi'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    const Text('Gagal memuat tugas'),
-                    TextButton(
-                      onPressed: _refreshTasks,
-                      child: const Text('Coba lagi'),
+                  );
+                }
+
+                final allTasks = snapshot.data ?? [];
+                final todayTasks = allTasks
+                    .where((task) => task.taskDate == _today)
+                    .toList();
+
+                final completed = todayTasks
+                    .where((task) => task.status == 'completed')
+                    .length;
+
+                final ongoing = todayTasks
+                    .where((task) => task.status == 'ongoing')
+                    .length;
+
+                final total = todayTasks.length;
+                final progress = total == 0 ? 0.0 : completed / total;
+
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                      child: Column(
+                        children: [
+                          _buildHeader(),
+                          const SizedBox(height: 14),
+                          _buildQuickAccess(),
+                          const SizedBox(height: 20),
+                          const SizedBox(height: 20),
+                          _buildStatistics(total, ongoing, completed),
+                          const SizedBox(height: 16),
+                          _buildProgressCard(total, completed, progress),
+                          const SizedBox(height: 22),
+                          _buildSectionHeader(),
+                          const SizedBox(height: 14),
+                        ],
+                      ),
+                    ),
+
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: _refreshTasks,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                          children: [
+                            if (todayTasks.isEmpty)
+                              _buildEmptyState()
+                            else
+                              ...todayTasks.map(_buildTaskCard),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                ),
-              );
-            }
-
-            final allTasks = snapshot.data ?? [];
-            final todayTasks = allTasks
-                .where((task) => task.taskDate == _today)
-                .toList();
-
-            final completed = todayTasks
-                .where((task) => task.status == 'completed')
-                .length;
-
-            final ongoing = todayTasks
-                .where((task) => task.status == 'ongoing')
-                .length;
-
-            final total = todayTasks.length;
-            final progress = total == 0 ? 0.0 : completed / total;
-
-            return RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: _refreshTasks,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        _buildHeader(),
-                        const SizedBox(height: 24),
-                        _buildDateCard(),
-                        const SizedBox(height: 20),
-                        _buildStatistics(total, ongoing, completed),
-                        const SizedBox(height: 20),
-                        _buildProgressCard(total, completed, progress),
-                        const SizedBox(height: 28),
-                        _buildSectionHeader(),
-                        const SizedBox(height: 14),
-                        if (todayTasks.isEmpty)
-                          _buildEmptyState()
-                        else
-                          ...todayTasks.map(_buildTaskCard),
-                      ]),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: _buildBottomNavigation(),
     );
   }
 
   Widget _buildHeader() {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$_greeting! 👋',
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF4F8DFD)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withValues(alpha: 0.20),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _greeting,
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                "Let's be productive today!",
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-              ),
-            ],
+                const SizedBox(height: 5),
+                const Text(
+                  'Ready to be productive?',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _formattedDate,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ],
+            ),
           ),
-        ),
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceBlue,
-            borderRadius: BorderRadius.circular(16),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.20),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
           ),
-          child: const Icon(
-            Icons.person_outline_rounded,
-            color: AppColors.primary,
-            size: 27,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildDateCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFDBEAFE)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.calendar_month_rounded, color: AppColors.primary),
-          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.calendar_month_rounded,
+              color: Color(0xFF2563EB),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              _formattedDate,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'TODAY',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _formattedDate,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ],
             ),
           ),
           const Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.textSecondary,
+            Icons.arrow_forward_ios_rounded,
+            size: 16,
+            color: Color(0xFF2563EB),
           ),
         ],
       ),
@@ -266,31 +354,39 @@ class _HomePageState extends State<HomePage> {
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.15)),
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 21),
-          const SizedBox(height: 9),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: color, size: 19),
+          ),
+          const SizedBox(height: 7),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 23,
+              fontSize: 19,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: Color(0xFF1E293B),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 10,
-              color: AppColors.textSecondary,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF64748B),
             ),
           ),
         ],
@@ -302,7 +398,7 @@ class _HomePageState extends State<HomePage> {
     final percentage = (progress * 100).round();
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -311,8 +407,8 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         children: [
           SizedBox(
-            width: 66,
-            height: 66,
+            width: 60,
+            height: 60,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -344,7 +440,7 @@ class _HomePageState extends State<HomePage> {
                 const Text(
                   "Today's Progress",
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
@@ -375,38 +471,117 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildSectionHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildQuickAccess() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          "Today's Task",
+          'Quick Access',
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.bold,
             color: AppColors.textPrimary,
           ),
         ),
-        TextButton(
-          onPressed: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const AllTasksPage()),
-            );
-
-            if (mounted) {
-              await _refreshTasks();
-            }
-          },
-          child: const Text(
-            'See All',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _quickAccessItem(
+                Icons.calendar_month_rounded,
+                'Weekly',
+                const Color(0xFF2563EB),
+                const Color(0xFFE8F0FF),
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WeeklyTaskPage()),
+                  );
+                },
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _quickAccessItem(
+                Icons.timer_rounded,
+                'Timer',
+                const Color(0xFF16A36A),
+                const Color(0xFFE8F8EF),
+                null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _quickAccessItem(
+                Icons.checklist_rounded,
+                'Checklist',
+                const Color(0xFFD99016),
+                const Color(0xFFFFF3DF),
+                null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _quickAccessItem(
+                Icons.flag_rounded,
+                'Priority',
+                const Color(0xFF8756D8),
+                const Color(0xFFF1EAFE),
+                null,
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  Widget _quickAccessItem(
+    IconData icon,
+    String title,
+    Color color,
+    Color background,
+    VoidCallback? onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color.withValues(alpha: 0.10)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 27),
+            const SizedBox(height: 9),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader() {
+    return const Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        "Today's Task",
+        style: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textPrimary,
+        ),
+      ),
     );
   }
 
@@ -449,15 +624,33 @@ class _HomePageState extends State<HomePage> {
     final isCompleted = task.status == 'completed';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF64748B).withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
+          Container(
+            width: 5,
+            height: 52,
+            decoration: BoxDecoration(
+              color: isCompleted
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFF3B82F6),
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          const SizedBox(width: 14),
           InkWell(
             onTap: () async {
               if (task.id == null) return;
@@ -473,11 +666,13 @@ class _HomePageState extends State<HomePage> {
               isCompleted
                   ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked_rounded,
-              color: isCompleted ? AppColors.success : AppColors.primary,
-              size: 23,
+              color: isCompleted
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFF3B82F6),
+              size: 25,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,26 +680,40 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   task.title,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1E293B),
                     decoration: isCompleted
                         ? TextDecoration.lineThrough
                         : TextDecoration.none,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  '${task.startTime} - ${task.endTime}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 14,
+                      color: Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${task.startTime} - ${task.endTime}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              color: Color(0xFF64748B),
+            ),
             onSelected: (value) async {
               if (value == 'edit') {
                 final result = await Navigator.push<bool>(
@@ -536,38 +745,19 @@ class _HomePageState extends State<HomePage> {
                   ),
                 );
 
+                if (!mounted) return;
+
                 if (confirm == true && task.id != null) {
                   await _taskRepository.deleteTask(task.id!);
+                  if (!mounted) return;
                   await _refreshTasks();
                 }
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('Edit'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline, size: 18),
-                    SizedBox(width: 8),
-                    Text('Hapus'),
-                  ],
-                ),
-              ),
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(value: 'delete', child: Text('Hapus')),
             ],
-            child: const Icon(
-              Icons.more_vert_rounded,
-              color: AppColors.textSecondary,
-            ),
           ),
         ],
       ),
@@ -582,15 +772,27 @@ class _HomePageState extends State<HomePage> {
       ),
       child: SafeArea(
         child: SizedBox(
-          height: 68,
+          height: 74,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _navItem(Icons.home_rounded, 'Home', true),
-              _navItem(Icons.assignment_outlined, 'Task', false),
+              _navItem(
+                Icons.assignment_outlined,
+                'Task',
+                false,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const TodayTaskPage(),
+                    ),
+                  );
+                },
+              ),
               Container(
-                width: 52,
-                height: 52,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(18),
@@ -631,23 +833,35 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _navItem(IconData icon, String label, bool active) {
+  Widget _navItem(
+    IconData icon,
+    String label,
+    bool active, {
+    VoidCallback? onTap,
+  }) {
     final color = active ? AppColors.primary : AppColors.textSecondary;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, color: color, size: 22),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: color,
-            fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-          ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
