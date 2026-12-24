@@ -41,16 +41,16 @@ class Task {
 
   factory Task.fromMap(Map<String, dynamic> map) {
     return Task(
-      id: map['id'] as int,
-      title: map['title'] as String,
+      id: map['id'] as int?,
+      title: map['title'] as String? ?? '',
       description: map['description'] as String? ?? '',
-      category: map['category'] as String,
-      priority: map['priority'] as String,
-      taskDate: map['task_date'] as String,
-      startTime: map['start_time'] as String,
-      endTime: map['end_time'] as String,
-      status: map['status'] as String,
-      createdAt: map['created_at'] as String,
+      category: map['category'] as String? ?? '',
+      priority: map['priority'] as String? ?? 'medium',
+      taskDate: map['task_date'] as String? ?? '',
+      startTime: map['start_time'] as String? ?? '',
+      endTime: map['end_time'] as String? ?? '',
+      status: map['status'] as String? ?? 'pending',
+      createdAt: map['created_at'] as String? ?? '',
     );
   }
 }

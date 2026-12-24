@@ -9,6 +9,8 @@ import '../tasks/weekly_task_page.dart';
 import '../timer/focus_timer_page.dart';
 import '../priority/priority_page.dart';
 import '../tasks/ongoing_task_page.dart';
+import '../checklist/checklist_page.dart';
+import '../profile/profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -482,7 +484,12 @@ class _HomePageState extends State<HomePage> {
                 'Checklist',
                 const Color(0xFFD99016),
                 const Color(0xFFFFF3DF),
-                null,
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ChecklistPage()),
+                  );
+                },
               ),
             ),
           ],
@@ -790,7 +797,17 @@ class _HomePageState extends State<HomePage> {
                   );
                 },
               ),
-              _navItem(Icons.person_outline_rounded, 'Profile', false),
+              _navItem(
+                Icons.person_outline_rounded,
+                'Profile',
+                false,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfilePage()),
+                  );
+                },
+              ),
             ],
           ),
         ),

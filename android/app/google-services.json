@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "748724313275",
+    "project_id": "donow-84954",
+    "storage_bucket": "donow-84954.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:748724313275:android:8344e06b215bd63a651d9e",
+        "android_client_info": {
+          "package_name": "com.zerog0017.donow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2hTn0jcDAI3-HCM6ITh-zXngnKJIFFqs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

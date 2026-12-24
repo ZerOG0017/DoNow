@@ -9,6 +9,8 @@ import '../home/home_page.dart';
 import '../tasks/today_task_page.dart';
 import '../tasks/add_task_page.dart';
 
+import 'package:flutter/services.dart';
+
 class FocusTimerPage extends StatefulWidget {
   const FocusTimerPage({super.key});
 
@@ -122,6 +124,7 @@ class _FocusTimerPageState extends State<FocusTimerPage> {
   }
 
   Future<void> _finishTimer() async {
+    await SystemSound.play(SystemSoundType.alert);
     if (_isBreak) {
       setState(() {
         _isBreak = false;
