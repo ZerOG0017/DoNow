@@ -6,6 +6,9 @@ import '../../repositories/task_repository.dart';
 import '../tasks/add_task_page.dart';
 import '../tasks/today_task_page.dart';
 import '../tasks/weekly_task_page.dart';
+import '../timer/focus_timer_page.dart';
+import '../priority/priority_page.dart';
+import '../tasks/ongoing_task_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -256,7 +259,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildStatistics(int total, int ongoing, int completed) {
     return Row(
       children: [
@@ -431,6 +433,21 @@ class _HomePageState extends State<HomePage> {
           children: [
             Expanded(
               child: _quickAccessItem(
+                Icons.flag_rounded,
+                'Priority',
+                const Color(0xFF8756D8),
+                const Color(0xFFF1EAFE),
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PriorityPage()),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _quickAccessItem(
                 Icons.calendar_month_rounded,
                 'Weekly',
                 const Color(0xFF2563EB),
@@ -446,11 +463,16 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(width: 12),
             Expanded(
               child: _quickAccessItem(
-                Icons.timer_rounded,
-                'Timer',
+                Icons.play_circle_fill_rounded,
+                'On Going',
                 const Color(0xFF16A36A),
                 const Color(0xFFE8F8EF),
-                null,
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OnGoingTaskPage()),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 12),
@@ -460,16 +482,6 @@ class _HomePageState extends State<HomePage> {
                 'Checklist',
                 const Color(0xFFD99016),
                 const Color(0xFFFFF3DF),
-                null,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _quickAccessItem(
-                Icons.flag_rounded,
-                'Priority',
-                const Color(0xFF8756D8),
-                const Color(0xFFF1EAFE),
                 null,
               ),
             ),
@@ -767,7 +779,17 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-              _navItem(Icons.timer_outlined, 'Timer', false),
+              _navItem(
+                Icons.timer_outlined,
+                'Timer',
+                false,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const FocusTimerPage()),
+                  );
+                },
+              ),
               _navItem(Icons.person_outline_rounded, 'Profile', false),
             ],
           ),

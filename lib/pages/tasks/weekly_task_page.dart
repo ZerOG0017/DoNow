@@ -6,6 +6,7 @@ import '../../repositories/task_repository.dart';
 import 'add_task_page.dart';
 import 'today_task_page.dart';
 import '../home/home_page.dart';
+import '../timer/focus_timer_page.dart';
 
 class WeeklyTaskPage extends StatefulWidget {
   const WeeklyTaskPage({super.key});
@@ -641,7 +642,12 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                   ),
                 ),
               ),
-              _navItem(Icons.timer_outlined, 'Timer', false, null),
+              _navItem(Icons.timer_outlined, 'Timer', false, () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const FocusTimerPage()),
+                );
+              }),
               _navItem(Icons.person_outline_rounded, 'Profile', false, null),
             ],
           ),
