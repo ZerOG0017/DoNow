@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -25,18 +24,34 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
   late DateTime _selectedDate;
 
   static const List<String> _days = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
   ];
 
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   static const int _startHour = 8;
   static const int _endHour = 18;
-  static const double _hourHeight = 58;
-  static const double _timeWidth = 43;
+  static const double _hourHeight = 72;
+  static const double _timeWidth = 42;
 
   @override
   void initState() {
@@ -50,11 +65,7 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
   }
 
   DateTime _getMonday(DateTime date) {
-    return DateTime(
-      date.year,
-      date.month,
-      date.day - (date.weekday - 1),
-    );
+    return DateTime(date.year, date.month, date.day - date.weekday + 1);
   }
 
   String _dateKey(DateTime date) {
@@ -64,28 +75,32 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
   }
 
   Future<void> _loadTasks() async {
-    final tasks = await _repository.getAllTasks();
+    try {
+      final tasks = await _repository.getAllTasks();
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      _tasks = tasks;
-      _isLoading = false;
-    });
-  }
+      setState(() {
+        _tasks = tasks;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
 
-  void _changeWeek(int amount) {
-    setState(() {
-      _weekStart = _weekStart.add(Duration(days: amount * 7));
-      _selectedDate = _weekStart;
-    });
+      setState(() {
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memuat tugas: $e')));
+    }
   }
 
   Future<void> _openAddTask() async {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => const AddTaskPage(),
+        builder: (_) => AddTaskPage(initialDate: _selectedDate),
       ),
     );
 
@@ -97,13 +112,20 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
   Future<void> _toggleTask(Task task) async {
     if (task.id == null) return;
 
-    await _repository.updateStatus(
-      task.id!,
-      task.status == 'completed' ? 'pending' : 'completed',
-    );
+    try {
+      await _repository.updateStatus(
+        task.id!,
+        task.status == 'completed' ? 'pending' : 'completed',
+      );
 
-    if (!mounted) return;
-    await _loadTasks();
+      if (!mounted) return;
+      await _loadTasks();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memperbarui tugas: $e')));
+    }
   }
 
   Color _categoryColor(String category) {
@@ -126,11 +148,31 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Pastikan minggu yang ditampilkan mengikuti tanggal saat ini.
+    final currentWeek = _getMonday(DateTime.now());
+
+    if (_weekStart != currentWeek &&
+        _dateKey(_weekStart) != _dateKey(currentWeek)) {
+      // Tidak mengubah state saat build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+
+        setState(() {
+          _weekStart = currentWeek;
+          _selectedDate = DateTime.now();
+          _selectedDate = DateTime(
+            _selectedDate.year,
+            _selectedDate.month,
+            _selectedDate.day,
+          );
+        });
+      });
+    }
+
     final weekEnd = _weekStart.add(const Duration(days: 6));
 
     return Scaffold(
       backgroundColor: AppColors.background,
-
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
@@ -152,7 +194,6 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
           ),
         ),
       ),
-
       body: Stack(
         children: [
           Positioned(
@@ -163,12 +204,10 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
               height: 230,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFDBEAFE)
-                    .withValues(alpha: 0.25),
+                color: const Color(0xFFDBEAFE).withValues(alpha: 0.25),
               ),
             ),
           ),
-
           Positioned(
             bottom: 50,
             left: -100,
@@ -177,18 +216,14 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
               height: 250,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFE0E7FF)
-                    .withValues(alpha: 0.3),
+                color: const Color(0xFFE0E7FF).withValues(alpha: 0.3),
               ),
             ),
           ),
-
           Column(
             children: [
               _buildWeekHeader(weekEnd),
-
               _buildWeekCalendar(),
-
               Expanded(
                 child: _isLoading
                     ? const Center(
@@ -202,60 +237,28 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
           ),
         ],
       ),
-
       bottomNavigationBar: _buildBottomNavigation(),
     );
   }
 
-  // WEEK RANGE HEADER
-
   Widget _buildWeekHeader(DateTime weekEnd) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 4,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => _changeWeek(-1),
-            icon: const Icon(
-              Icons.chevron_left_rounded,
-              color: AppColors.textPrimary,
-              size: 27,
-            ),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: Text(
+          '${_months[_weekStart.month - 1]} ${_weekStart.day} - '
+          '${_months[weekEnd.month - 1]} ${weekEnd.day}, '
+          '${weekEnd.year}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
-
-          Expanded(
-            child: Center(
-              child: Text(
-                '${_months[_weekStart.month - 1]} '
-                '${_weekStart.day} - '
-                '${_months[weekEnd.month - 1]} '
-                '${weekEnd.day}, ${weekEnd.year}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ),
-
-          IconButton(
-            onPressed: () => _changeWeek(1),
-            icon: const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textPrimary,
-              size: 27,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
-
-  // WEEK CALENDAR
 
   Widget _buildWeekCalendar() {
     return Container(
@@ -263,13 +266,9 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
       child: Row(
         children: List.generate(7, (index) {
           final date = _weekStart.add(Duration(days: index));
+          final selected = _dateKey(date) == _dateKey(_selectedDate);
 
-          final selected =
-              _dateKey(date) == _dateKey(_selectedDate);
-
-          final hasTask = _tasks.any(
-            (task) => task.taskDate == _dateKey(date),
-          );
+          final hasTask = _tasks.any((task) => task.taskDate == _dateKey(date));
 
           return Expanded(
             child: GestureDetector(
@@ -283,15 +282,12 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                 margin: const EdgeInsets.symmetric(horizontal: 2),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.primary
-                      : Colors.transparent,
+                  color: selected ? AppColors.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(13),
                   boxShadow: selected
                       ? [
                           BoxShadow(
-                            color: AppColors.primary
-                                .withValues(alpha: 0.2),
+                            color: AppColors.primary.withValues(alpha: 0.2),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -310,31 +306,23 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                             : AppColors.textSecondary,
                       ),
                     ),
-
                     const SizedBox(height: 6),
-
                     Text(
                       '${date.day}',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: selected
-                            ? Colors.white
-                            : AppColors.textPrimary,
+                        color: selected ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
-
                     const SizedBox(height: 5),
-
                     Container(
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: hasTask
-                            ? (selected
-                                ? Colors.white
-                                : AppColors.primary)
+                            ? (selected ? Colors.white : AppColors.primary)
                             : Colors.transparent,
                       ),
                     ),
@@ -348,38 +336,28 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
     );
   }
 
-  // WEEKLY TIME GRID
-
   Widget _buildWeeklyGrid() {
     final weekEnd = _weekStart.add(const Duration(days: 6));
 
     final weeklyTasks = _tasks.where((task) {
       final date = DateTime.tryParse(task.taskDate);
-
       if (date == null) return false;
 
       final day = DateTime(date.year, date.month, date.day);
-
-      return !day.isBefore(_weekStart) &&
-          !day.isAfter(weekEnd);
+      return !day.isBefore(_weekStart) && !day.isAfter(weekEnd);
     }).toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final dayWidth =
-            (constraints.maxWidth - _timeWidth) / 7;
+        final dayWidth = (constraints.maxWidth - _timeWidth) / 7;
 
         return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: const BouncingScrollPhysics(),
           child: SizedBox(
             height: (_endHour - _startHour) * _hourHeight,
             child: Stack(
               children: [
-                // HOURLY LINES
-
-                for (int hour = _startHour;
-                    hour <= _endHour;
-                    hour++)
+                for (int hour = _startHour; hour <= _endHour; hour++)
                   Positioned(
                     top: (hour - _startHour) * _hourHeight,
                     left: 0,
@@ -391,25 +369,20 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                           child: Text(
                             '${hour.toString().padLeft(2, '0')}:00',
                             style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
+                              fontSize: 11,
                               color: AppColors.textSecondary,
                             ),
                           ),
                         ),
-
                         Expanded(
                           child: Container(
                             height: 1,
-                            color: AppColors.border
-                                .withValues(alpha: 0.6),
+                            color: AppColors.border.withValues(alpha: 0.6),
                           ),
                         ),
                       ],
                     ),
                   ),
-
-                // DAY SEPARATORS
 
                 for (int day = 0; day <= 7; day++)
                   Positioned(
@@ -418,47 +391,32 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                     left: _timeWidth + day * dayWidth,
                     child: Container(
                       width: 1,
-                      color: AppColors.border
-                          .withValues(alpha: 0.45),
+                      color: AppColors.border.withValues(alpha: 0.45),
                     ),
                   ),
 
-                // TASK CARDS
-
                 ...weeklyTasks.map((task) {
-                  final date = DateTime.parse(task.taskDate);
-                  final dayIndex = date.weekday - 1;
+                  final date = DateTime.tryParse(task.taskDate);
+                  if (date == null) return const SizedBox.shrink();
 
-                  final startParts = task.startTime.split(':');
-                  final endParts = task.endTime.split(':');
+                  final start = task.startTime.split(':');
+                  final end = task.endTime.split(':');
 
-                  if (startParts.length < 2 ||
-                      endParts.length < 2) {
+                  if (start.length < 2 || end.length < 2) {
                     return const SizedBox.shrink();
                   }
 
-                  final startHour =
-                      int.tryParse(startParts[0]);
-                  final startMinute =
-                      int.tryParse(startParts[1]);
-                  final endHour =
-                      int.tryParse(endParts[0]);
-                  final endMinute =
-                      int.tryParse(endParts[1]);
+                  final sh = int.tryParse(start[0]);
+                  final sm = int.tryParse(start[1]);
+                  final eh = int.tryParse(end[0]);
+                  final em = int.tryParse(end[1]);
 
-                  if (startHour == null ||
-                      startMinute == null ||
-                      endHour == null ||
-                      endMinute == null) {
+                  if (sh == null || sm == null || eh == null || em == null) {
                     return const SizedBox.shrink();
                   }
 
-                  final startMinutes =
-                      startHour * 60 + startMinute;
-
-                  final endMinutes =
-                      endHour * 60 + endMinute;
-
+                  final startMinutes = sh * 60 + sm;
+                  final endMinutes = eh * 60 + em;
                   final gridStart = _startHour * 60;
                   final gridEnd = _endHour * 60;
 
@@ -468,66 +426,49 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                     return const SizedBox.shrink();
                   }
 
-                  final visibleEnd =
-                      endMinutes.clamp(gridStart, gridEnd);
+                  final visibleEnd = endMinutes.clamp(gridStart, gridEnd);
+                  final top = ((startMinutes - gridStart) / 60) * _hourHeight;
+                  final height =
+                      ((visibleEnd - startMinutes) / 60) * _hourHeight;
 
-                  final top =
-                      ((startMinutes - gridStart) / 60) *
-                          _hourHeight;
-
-                  final height = (((visibleEnd - startMinutes) /
-                              60) *
-                          _hourHeight)
-                      .clamp(28.0, 600.0);
+                  final completed = task.status == 'completed';
 
                   return Positioned(
                     top: top,
-                    left: _timeWidth + dayIndex * dayWidth + 2,
-                    width: dayWidth - 4,
+                    left: _timeWidth + (date.weekday - 1) * dayWidth + 1,
+                    width: dayWidth - 2,
                     height: height,
                     child: GestureDetector(
-                      onTap: () => _toggleTask(task),
+                      onTap: () => _showTaskDetails(task),
                       child: Container(
-                        padding: const EdgeInsets.all(4),
+                        clipBehavior: Clip.hardEdge,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: _categoryColor(task.category),
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: Colors.white.withValues(alpha: 0.9),
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              task.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            task.title,
+                            maxLines: height >= 65 ? 4 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.25,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              decoration: completed
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
                             ),
-
-                            const SizedBox(height: 3),
-
-                            Text(
-                              task.startTime,
-                              style: const TextStyle(
-                                fontSize: 8,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-
-                            if (task.status == 'completed')
-                              const Icon(
-                                Icons.check_circle,
-                                size: 11,
-                                color: AppColors.success,
-                              ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -541,15 +482,122 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
     );
   }
 
-  // BOTTOM NAVIGATION
+  void _showTaskDetails(Task task) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final completed = task.status == 'completed';
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                task.title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              _detailRow(Icons.category_outlined, 'Kategori', task.category),
+              _detailRow(
+                Icons.calendar_today_outlined,
+                'Tanggal',
+                task.taskDate,
+              ),
+              _detailRow(
+                Icons.access_time_rounded,
+                'Waktu',
+                '${task.startTime} - ${task.endTime}',
+              ),
+              _detailRow(Icons.flag_outlined, 'Prioritas', task.priority),
+              _detailRow(
+                Icons.check_circle_outline,
+                'Status',
+                completed ? 'Selesai' : 'Belum selesai',
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _toggleTask(task);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    completed ? 'Tandai Belum Selesai' : 'Tandai Selesai',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.primary, size: 20),
+          const SizedBox(width: 12),
+          Text(
+            '$label: ',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildBottomNavigation() {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         child: SizedBox(
@@ -557,35 +605,19 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _navItem(
-                Icons.home_rounded,
-                'Home',
-                false,
-                () {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const HomePage(),
-                    ),
-                    (route) => false,
-                  );
-                },
-              ),
-
-              _navItem(
-                Icons.assignment_outlined,
-                'Task',
-                false,
-                () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TodayTaskPage(),
-                    ),
-                  );
-                },
-              ),
-
+              _navItem(Icons.home_rounded, 'Home', false, () {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const HomePage()),
+                  (route) => false,
+                );
+              }),
+              _navItem(Icons.assignment_outlined, 'Task', false, () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TodayTaskPage()),
+                );
+              }),
               Container(
                 width: 56,
                 height: 56,
@@ -594,8 +626,7 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary
-                          .withValues(alpha: 0.25),
+                      color: AppColors.primary.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 5),
                     ),
@@ -610,20 +641,8 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
                   ),
                 ),
               ),
-
-              _navItem(
-                Icons.timer_outlined,
-                'Timer',
-                false,
-                null,
-              ),
-
-              _navItem(
-                Icons.person_outline_rounded,
-                'Profile',
-                false,
-                null,
-              ),
+              _navItem(Icons.timer_outlined, 'Timer', false, null),
+              _navItem(Icons.person_outline_rounded, 'Profile', false, null),
             ],
           ),
         ),
@@ -637,18 +656,13 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
     bool active,
     VoidCallback? onTap,
   ) {
-    final color = active
-        ? AppColors.primary
-        : AppColors.textSecondary;
+    final color = active ? AppColors.primary : AppColors.textSecondary;
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -659,9 +673,7 @@ class _WeeklyTaskPageState extends State<WeeklyTaskPage> {
               style: TextStyle(
                 fontSize: 11,
                 color: color,
-                fontWeight: active
-                    ? FontWeight.w600
-                    : FontWeight.normal,
+                fontWeight: active ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
           ],
